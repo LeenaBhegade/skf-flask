@@ -11,6 +11,7 @@ from skf.database.users import users
 from skf.database.groupmembers import groupmembers
 from skf.database.privileges import privileges
 from skf.api.security import log, val_num, val_alpha, val_alpha_num
+from skf.api.pendo_tracking import pendo_track
 
 
 def activate_user(user_id, data):
@@ -32,6 +33,10 @@ def activate_user(user_id, data):
                     result.userName = username
                     db.session.add(result)
                     db.session.commit()
+                    pendo_track("user_activated", visitor_id=user_id, properties={
+                        "user_id": str(user_id),
+                        "username": username
+                    })
                     return {'message': 'User successfully activated'}
     else:
         log("User triggered error activation failed", "HIGH", "FAIL")
@@ -65,18 +70,40 @@ def login_user(data):
                         if sys.version_info.major == 3:
                         	unicode = str
                         token = unicode(token_raw,'utf-8')
+                        pendo_track("user_login_completed", visitor_id=user.userID, properties={
+                            "user_id": str(user.userID),
+                            "username": username,
+                            "privilege_id": str(priv_user.privilege),
+                            "token_expiry_minutes": 120
+                        })
                         return {'Authorization token': token, 'username': username}
                     else:
                         log("User triggered error login failed", "HIGH", "FAIL")
+                        pendo_track("user_login_failed", visitor_id=username, properties={
+                            "username": username,
+                            "failure_reason": "invalid_credentials"
+                        })
                         return {'Authorization token': ''}
                 else:
                     log("User triggered error login failed", "HIGH", "FAIL")
+                    pendo_track("user_login_failed", visitor_id=username, properties={
+                        "username": username,
+                        "failure_reason": "access_disabled"
+                    })
                     return {'Authorization token': ''}
             else:
                 log("User triggered error login failed", "HIGH", "FAIL")
+                pendo_track("user_login_failed", visitor_id=username, properties={
+                    "username": username,
+                    "failure_reason": "account_not_activated"
+                })
                 return {'Authorization token': ''}
     except NoResultFound:
         log("User triggered error login failed", "HIGH", "FAIL")
+        pendo_track("user_login_failed", visitor_id=username, properties={
+            "username": username,
+            "failure_reason": "user_not_found"
+        })
         return {'Authorization token': ''}
 
 
@@ -114,6 +141,11 @@ def create_user(data):
     db.session.add(groupmemberUser)
     db.session.commit()
 
+    pendo_track("user_created", properties={
+        "email": email,
+        "privilege_id": str(privilege_id)
+    })
+
     return result
 
 
@@ -127,6 +159,10 @@ def manage_user(user_id, data):
         result.access = status_activated
         db.session.add(result)
         db.session.commit()
+        pendo_track("user_access_changed", visitor_id=user_id, properties={
+            "target_user_id": str(user_id),
+            "new_access_status": str(status_activated)
+        })
         return {'message': 'User successfully managed'}
     else:
         log("User triggered error managing failed", "HIGH", "FAIL")

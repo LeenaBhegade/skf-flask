@@ -2,6 +2,7 @@ from skf.database import db
 from skf.database.projects import projects
 from skf.database.checklists_post import checklists_post
 from skf.api.security import log, val_num, val_alpha_num
+from skf.api.pendo_tracking import pendo_track
 
 
 def get_post_items(sprint_id):
@@ -27,4 +28,10 @@ def store_post_questions(user_id, data):
         post = checklists_post(post_checklist_id, post_project_id, post_sprint_id, post_result, post_kb_id)
         db.session.add(post)
         db.session.commit()
+    pendo_track("post_assessment_submitted", visitor_id=user_id, properties={
+        "project_id": str(post_project_id),
+        "sprint_id": str(post_sprint_id),
+        "question_count": str(len(data.get('questions', []))),
+        "user_id": str(user_id)
+    })
     return {'message': 'Post questions successfully stored'}

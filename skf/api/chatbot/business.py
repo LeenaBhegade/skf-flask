@@ -9,6 +9,7 @@ from skf.api.chatbot.scripts import intent_classifier
 from skf.api.chatbot.scripts import entity_classifier1
 from skf.api.chatbot.scripts import entity_classifier2
 from skf.api.chatbot.scripts import code_classify
+from skf.api.pendo_tracking import pendo_track
 
 
 app = Flask(__name__)
@@ -17,6 +18,12 @@ def des_sol(question,intent):
         entity=entity_classifier1.entity_recognizer(question.lower())
         if entity is None:
            entity=entity_classifier2.entity(question)
+        pendo_track("chatbot_question_asked", properties={
+            "question": str(question)[:200],
+            "intent": str(intent),
+            "entity_found": str(entity is not None),
+            "response_type": "description_solution"
+        })
         intent=intent
         read_file = open(os.path.join(app.root_path, "datasets/desc_sol.json"), 'r')
         data = json.load(read_file)
@@ -53,6 +60,12 @@ def des_sol(question,intent):
                 return msg
 
 def code(question,intent,language):
+        pendo_track("chatbot_question_asked", properties={
+            "question": str(question)[:200],
+            "intent": str(intent),
+            "response_type": "code",
+            "language": str(language) if language else "auto"
+        })
         code_entity=code_classify.entity(question)
         read_file = open(os.path.join(app.root_path, "datasets/code_data.json"), 'r')
         code_data = json.load(read_file)
