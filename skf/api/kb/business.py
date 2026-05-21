@@ -1,6 +1,7 @@
 from skf.database import db
 from skf.database.kb_items import kb_items
 from skf.api.security import log, val_num, val_alpha_num
+from skf.api.pendo_tracking import track_event
 
 
 def update_kb_item(kb_id, data):
@@ -13,7 +14,11 @@ def update_kb_item(kb_id, data):
     result.content = data.get('content')
     db.session.add(result)
     db.session.commit()
-    return {'message': 'KB item successfully updated'} 
+    track_event("knowledge_base_item_updated", properties={
+        "kbId": kb_id,
+        "title": data.get('title')
+    })
+    return {'message': 'KB item successfully updated'}
 
 
 def get_kb_item(kb_id):

@@ -1,3 +1,4 @@
+declare var pendo: any;
 import { Component, OnInit } from '@angular/core';
 import { ProjectService } from '../services/project.service'
 import { QuestionPreService } from '../services/questions-pre.service'
@@ -106,6 +107,16 @@ export class ProjectNewComponent implements OnInit {
         err => console.log("Error Storing new questions for sprint"));
       if (!this.sprintID) { this.router.navigate(['undefined']) }
       else {
+        if (typeof pendo !== 'undefined') {
+          pendo.track("project_setup_workflow_completed", {
+            projectId: this.projectID,
+            sprintId: this.sprintID,
+            projectName: this.projectName,
+            projectLevel: parseInt(this.level, 10),
+            preDevQuestionCount: count_pre,
+            sprintQuestionCount: count_sprint
+          });
+        }
         this.router.navigate(['project-dashboard/' + this.projectID]);
       }
     }, 1000);

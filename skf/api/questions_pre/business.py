@@ -7,6 +7,7 @@ from skf.database.checklists_results import checklists_results
 from skf.database.question_pre_results import question_pre_results
 from skf.database.question_sprint_results import question_sprint_results
 from skf.api.security import log, val_num, val_alpha
+from skf.api.pendo_tracking import track_event
 
 
 def get_pre_items():
@@ -61,6 +62,12 @@ def store_pre_questions(user_id, data):
         checklists_query_first = checklists_results(row.checklistID, question_project_id, sprint_id, status, pre_item, row.kbID)
         db.session.add(checklists_query_first)
         db.session.commit()
+    track_event("pre_development_questionnaire_completed", visitor_id=user_id, properties={
+        "projectId": project_id,
+        "sprintId": sprint_id,
+        "questionCount": len(data.get('questions')),
+        "projectLevel": project_lvl
+    })
     return {'message': 'Pre questions successfully created'}
 
 

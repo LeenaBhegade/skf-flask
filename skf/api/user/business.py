@@ -11,6 +11,7 @@ from skf.database.users import users
 from skf.database.groupmembers import groupmembers
 from skf.database.privileges import privileges
 from skf.api.security import log, val_num, val_alpha, val_alpha_num
+from skf.api.pendo_tracking import track_event
 
 
 def activate_user(user_id, data):
@@ -32,6 +33,10 @@ def activate_user(user_id, data):
                     result.userName = username
                     db.session.add(result)
                     db.session.commit()
+                    track_event("user_activated", visitor_id=result.userID, properties={
+                        "userId": result.userID,
+                        "username": username
+                    })
                     return {'message': 'User successfully activated'}
     else:
         log("User triggered error activation failed", "HIGH", "FAIL")
@@ -65,18 +70,39 @@ def login_user(data):
                         if sys.version_info.major == 3:
                         	unicode = str
                         token = unicode(token_raw,'utf-8')
+                        track_event("user_login_completed", visitor_id=user.userID, properties={
+                            "userId": user.userID,
+                            "privilegeLevel": priv_user.privilege,
+                            "tokenExpiry": 120
+                        })
                         return {'Authorization token': token, 'username': username}
                     else:
                         log("User triggered error login failed", "HIGH", "FAIL")
+                        track_event("user_login_failed", properties={
+                            "failureReason": "invalid_password",
+                            "username": username
+                        })
                         return {'Authorization token': ''}
                 else:
                     log("User triggered error login failed", "HIGH", "FAIL")
+                    track_event("user_login_failed", properties={
+                        "failureReason": "access_revoked",
+                        "username": username
+                    })
                     return {'Authorization token': ''}
             else:
                 log("User triggered error login failed", "HIGH", "FAIL")
+                track_event("user_login_failed", properties={
+                    "failureReason": "account_not_activated",
+                    "username": username
+                })
                 return {'Authorization token': ''}
     except NoResultFound:
         log("User triggered error login failed", "HIGH", "FAIL")
+        track_event("user_login_failed", properties={
+            "failureReason": "user_not_found",
+            "username": username
+        })
         return {'Authorization token': ''}
 
 
@@ -114,6 +140,13 @@ def create_user(data):
     db.session.add(groupmemberUser)
     db.session.commit()
 
+    track_event("user_created", visitor_id=result.userID, properties={
+        "email": email,
+        "privilegeId": privilege_id,
+        "pincode": str(pincode),
+        "groupId": groupmember.groupID
+    })
+
     return result
 
 
@@ -127,6 +160,10 @@ def manage_user(user_id, data):
         result.access = status_activated
         db.session.add(result)
         db.session.commit()
+        track_event("user_access_changed", visitor_id=user_id, properties={
+            "targetUserId": user_id,
+            "newAccessStatus": status_activated
+        })
         return {'message': 'User successfully managed'}
     else:
         log("User triggered error managing failed", "HIGH", "FAIL")
