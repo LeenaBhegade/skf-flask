@@ -36,6 +36,18 @@ export class AuthenticateComponent implements OnInit {
         if (response["Authorization token"] != "") {
           sessionStorage.setItem("auth_token", response["Authorization token"]);
           sessionStorage.setItem("user", response["username"]);
+          pendo.initialize({
+            visitor: {
+              id: String(response["userId"]),
+              email: response["email"],
+              full_name: response["username"],
+              userName: response["username"],
+              privilegeId: response["privilegeId"],
+              privilege: response["privilege"],
+              activated: response["activated"] === "True",
+              access: response["access"] === "True"
+            }
+          });
           location.replace("dashboard");
         } else { this.error.push("Wrong username/password combination!"); }
       })

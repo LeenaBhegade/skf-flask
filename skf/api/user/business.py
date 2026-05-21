@@ -65,7 +65,16 @@ def login_user(data):
                         if sys.version_info.major == 3:
                         	unicode = str
                         token = unicode(token_raw,'utf-8')
-                        return {'Authorization token': token, 'username': username}
+                        return {
+                            'Authorization token': token,
+                            'username': username,
+                            'userId': user.userID,
+                            'email': user.email,
+                            'privilegeId': user.privilegeID,
+                            'privilege': priv_user.privilege,
+                            'activated': user.activated,
+                            'access': user.access
+                        }
                     else:
                         log("User triggered error login failed", "HIGH", "FAIL")
                         return {'Authorization token': ''}
