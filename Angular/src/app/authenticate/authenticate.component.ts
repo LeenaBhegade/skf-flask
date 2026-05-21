@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { AuthenticateService } from '../services/authenticate.service';
+import * as JWT from 'jwt-decode';
 
 @Component({
   selector: 'app-authenticate',
@@ -36,6 +37,17 @@ export class AuthenticateComponent implements OnInit {
         if (response["Authorization token"] != "") {
           sessionStorage.setItem("auth_token", response["Authorization token"]);
           sessionStorage.setItem("user", response["username"]);
+
+          let decodedJWT = JWT(response["Authorization token"]);
+          pendo.initialize({
+            visitor: {
+              id: decodedJWT.UserId,
+              full_name: response["username"],
+              userName: response["username"],
+              privilege: decodedJWT.privilege
+            }
+          });
+
           location.replace("dashboard");
         } else { this.error.push("Wrong username/password combination!"); }
       })
