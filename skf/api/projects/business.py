@@ -6,6 +6,7 @@ from skf.database.groupmembers import groupmembers
 from skf.database.project_sprints import project_sprints 
 from skf.database.checklists_results import checklists_results
 from skf.api.security import log, val_num, val_alpha_num, val_alpha_num_special
+from skf.api.pendo_tracking import track_event
 
 
 def get_project_items():
@@ -41,8 +42,15 @@ def update_project(project_id, user_id, data):
     #groupID = groupmember.groupID
     now = datetime.datetime.now()
     project.timestamp = now.strftime("%Y-%m-%d %H:%M")
-    db.session.add(project) 
+    db.session.add(project)
     db.session.commit()
+    track_event("project_updated", visitor_id=user_id, properties={
+        "projectId": project_id,
+        "projectName": data.get('name'),
+        "projectVersion": data.get('version'),
+        "projectLevel": data.get('level'),
+        "userId": user_id
+    })
     return {'message': 'Project successfully updated'}
 
 
@@ -67,6 +75,14 @@ def new_project(user_id, data):
     db.session.add(project)
     db.session.commit()
     result = projects.query.filter(projects.userID == user_id).order_by(desc(projects.projectID)).first()
+    track_event("project_created", visitor_id=user_id, properties={
+        "projectId": result.projectID,
+        "projectName": projectName,
+        "projectVersion": projectVersion,
+        "projectLevel": projectLevel,
+        "groupId": groupID,
+        "userId": user_id
+    })
     return {'projectID': result.projectID, 'message': 'Project successfully created'}
 
 
@@ -77,6 +93,10 @@ def delete_project(project_id, user_id):
     project = (projects.query.filter(projects.projectID == project_id).filter(projects.userID == user_id).one())
     db.session.delete(project)
     db.session.commit()
+    track_event("project_deleted", visitor_id=user_id, properties={
+        "projectId": project_id,
+        "userId": user_id
+    })
     return {'message': 'Project successfully deleted'}
 
 

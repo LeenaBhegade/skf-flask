@@ -8,6 +8,7 @@ from skf.database.kb_items import kb_items
 from skf.database.comments import comments
 
 from skf.api.security import log, val_num, val_alpha_num, val_alpha_num_special
+from skf.api.pendo_tracking import track_event
 import base64
 import string
 import random
@@ -41,6 +42,11 @@ def get_sprint_results_audit_export(sprint_id, user_id):
     val_num(sprint_id)
     val_num(user_id)
     result = checklists_results.query.filter(checklists_results.sprintID == sprint_id).filter(checklists_results.status == 5).group_by(checklists_results.checklistID).paginate(1, 500, False)
+    track_event("sprint_results_exported", visitor_id=user_id, properties={
+        "sprintId": sprint_id,
+        "failedItemCount": len(result.items),
+        "fileFormat": "csv"
+    })
     return {'message': export_failed_results(result) }
 
 
@@ -51,6 +57,10 @@ def delete_sprint(sprint_id, user_id):
     result = (project_sprints.query.filter(project_sprints.sprintID == sprint_id).one())
     db.session.delete(result)
     db.session.commit()
+    track_event("sprint_deleted", visitor_id=user_id, properties={
+        "sprintId": sprint_id,
+        "userId": user_id
+    })
     return {'message': 'Sprint successfully deleted'}
 
 
@@ -82,6 +92,12 @@ def new_sprint(user_id, data):
     db.session.add(sprintAdd)
     db.session.commit()
     result = project_sprints.query.filter(project_sprints.groupID == groupID).order_by(desc(project_sprints.sprintID)).first()
+    track_event("sprint_created", visitor_id=user_id, properties={
+        "sprintId": result.sprintID,
+        "sprintName": sprintName,
+        "projectId": projectID,
+        "groupId": groupID
+    })
     return {'sprintID': result.sprintID, 'message': 'Sprint successfully created'}
 
 

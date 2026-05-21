@@ -5,6 +5,7 @@ from skf.database.questions_sprint import questions_sprint
 from skf.database.checklists_results import checklists_results
 from skf.database.question_sprint_results import question_sprint_results
 from skf.api.security import log, val_num, val_alpha
+from skf.api.pendo_tracking import track_event
 
 
 def get_sprint_items():
@@ -57,4 +58,10 @@ def store_sprint_questions(user_id, data):
             checklists_query_always = checklists_results(row.checklistID, question_project_id, sprint_id, status, pre_item, row.kbID)
             db.session.add(checklists_query_always)
             db.session.commit()
+    track_event("sprint_questionnaire_completed", visitor_id=user_id, properties={
+        "projectId": question_project_id,
+        "sprintId": sprint_id,
+        "questionCount": len(data.get('questions')),
+        "projectLevel": project_lvl
+    })
     return {'message': 'Sprint questions successfully created'}

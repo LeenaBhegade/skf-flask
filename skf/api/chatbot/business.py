@@ -9,6 +9,7 @@ from skf.api.chatbot.scripts import intent_classifier
 from skf.api.chatbot.scripts import entity_classifier1
 from skf.api.chatbot.scripts import entity_classifier2
 from skf.api.chatbot.scripts import code_classify
+from skf.api.pendo_tracking import track_event
 
 
 app = Flask(__name__)
@@ -18,6 +19,12 @@ def des_sol(question,intent):
         if entity is None:
            entity=entity_classifier2.entity(question)
         intent=intent
+        track_event("chatbot_question_asked", properties={
+            "question": question[:200],
+            "detectedIntent": intent,
+            "detectedEntity": str(entity)[:200] if entity else None,
+            "responseType": "des_sol"
+        })
         read_file = open(os.path.join(app.root_path, "datasets/desc_sol.json"), 'r')
         data = json.load(read_file)
         ite=data['items']
