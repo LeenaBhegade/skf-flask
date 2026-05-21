@@ -5,6 +5,7 @@ from skf.database import db
 from skf.database.comments import comments
 from skf.database.checklists_results import checklists_results 
 from skf.api.security import log, val_num, val_alpha_num, val_alpha_num_special
+from skf.api.pendo_tracking import pendo_track
 
 
 def get_comment_items(data):
@@ -38,4 +39,10 @@ def new_comment_item(user_id, data):
         row.status = status
         db.session.add(row)
         db.session.commit()
-    return {'message': 'Comment item successfully created'} 
+    pendo_track("checklist_item_status_updated", visitor_id=user_id, properties={
+        "sprint_id": str(sprint_id),
+        "checklist_id": str(checklist_id),
+        "new_status": str(status),
+        "user_id": str(user_id)
+    })
+    return {'message': 'Comment item successfully created'}

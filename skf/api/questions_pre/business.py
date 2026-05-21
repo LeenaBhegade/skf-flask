@@ -7,6 +7,7 @@ from skf.database.checklists_results import checklists_results
 from skf.database.question_pre_results import question_pre_results
 from skf.database.question_sprint_results import question_sprint_results
 from skf.api.security import log, val_num, val_alpha
+from skf.api.pendo_tracking import pendo_track
 
 
 def get_pre_items():
@@ -61,6 +62,12 @@ def store_pre_questions(user_id, data):
         checklists_query_first = checklists_results(row.checklistID, question_project_id, sprint_id, status, pre_item, row.kbID)
         db.session.add(checklists_query_first)
         db.session.commit()
+    pendo_track("pre_assessment_submitted", visitor_id=user_id, properties={
+        "project_id": str(project_id),
+        "question_count": str(len(data.get('questions', []))),
+        "project_level": str(project_lvl),
+        "user_id": str(user_id)
+    })
     return {'message': 'Pre questions successfully created'}
 
 
@@ -111,6 +118,11 @@ def update_pre_questions(project_id, user_id, data):
         checklists_query_first = checklists_results(row.checklistID, projectID, sprint_id, status, pre_item, row.kbID)
         db.session.add(checklists_query_first)
         db.session.commit()
+    pendo_track("pre_assessment_updated", visitor_id=user_id, properties={
+        "project_id": str(project_id),
+        "question_count": str(len(data.get('questions', []))),
+        "user_id": str(user_id)
+    })
     return {'message': 'Pre questions successfully updated'}
 
 

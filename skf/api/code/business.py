@@ -1,6 +1,7 @@
 from skf.database import db
 from skf.database.code_items import code_items
 from skf.api.security import log, val_num, val_alpha, val_alpha_num
+from skf.api.pendo_tracking import pendo_track
 
 def update_code_item(code_id, data):
     log("User requested updated specific code example item", "LOW", "PASS")
@@ -13,6 +14,11 @@ def update_code_item(code_id, data):
     result.code_lang = data.get('code_lang')
     db.session.add(result)
     db.session.commit()
+    pendo_track("code_example_updated", properties={
+        "code_id": str(code_id),
+        "title": data.get('title'),
+        "code_lang": data.get('code_lang')
+    })
     return {'message': 'Code example item successfully updated'}
 
 
